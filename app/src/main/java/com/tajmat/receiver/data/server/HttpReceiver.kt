@@ -12,12 +12,7 @@ import io.ktor.server.plugins.contentnegotiation.*
 import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.serialization.json.Json
-import java.net.InetAddress
 
 /**
  * HTTP receiver mirroring SuperCast's embedded server:
@@ -32,7 +27,6 @@ class HttpReceiver(
     private val port: Int = 8000,
     private val allowExternal: Boolean = false,
 ) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var engine: EmbeddedServer<CIOApplicationEngine, CIOApplicationEngine.Configuration>? = null
 
     fun start() {
@@ -70,7 +64,6 @@ class HttpReceiver(
     fun stop() {
         engine?.stop(1000, 2000)
         engine = null
-        scope.cancel()
     }
 
     private fun isAllowedHost(host: String): Boolean {
