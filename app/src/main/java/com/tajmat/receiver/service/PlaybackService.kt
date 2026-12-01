@@ -18,6 +18,7 @@ import javax.inject.Inject
  * This is what makes Taj-mat discoverable/controllable by Samsung Smart View,
  * Google Cast and DLNA controllers (V1 compatibility layer).
  */
+@UnstableApi
 @AndroidEntryPoint
 class PlaybackService : MediaSessionService() {
 
