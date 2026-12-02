@@ -12,13 +12,21 @@ import io.ktor.server.plugins.contentnegotiation.*
 import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.util.concurrent.TimeUnit
 
 /**
  * HTTP receiver mirroring SuperCast's embedded server:
  *   POST http://<phone-ip>:8000/api/v1/play
  *   { "stream_type":"net", "media_type":"video", "action":"play", "uri":"<url>", "time":0 }
+ *
+ * Live screen extension:
+ *   POST /api/v1/play  { "media_type":"screen", "action":"play" }   -> enable live mode
+ *   POST /api/v1/screen/frame  (Content-Type: image/jpeg, body = one frame)
+ *   GET  /api/v1/screen                                          -> live status
  *
  * Security (plan §10): server binds to LAN only by default; optional external access;
  * Host/Origin check to mitigate SSRF from other origins.
@@ -48,12 +56,53 @@ class HttpReceiver(
                         call.respond(HttpStatusCode.BadRequest, "bad json")
                         return@post
                     }
-                    when (req.action) {
-                        "play" -> player.playUri(req.uri, req.time)
+                    when (req.action.lowercase()) {
+                        "play" -> {
+                            val wantsLiveScreen = req.media_type.equals("screen", ignoreCase = true) ||
+                                req.uri.isNullOrBlank() ||
+                                req.uri == "tajmat://screen"
+                            if (wantsLiveScreen) {
+                                player.startLiveScreen()
+                            } else {
+                                player.playUri(req.uri!!, req.time)
+                            }
+                        }
                         "stop" -> player.stop()
                         "pause" -> player.pause()
                     }
                     call.respond(HttpStatusCode.OK, "ok")
+                }
+                post("/api/v1/screen/frame") {
+                    val host = call.request.host()
+                    if (!isAllowedHost(host)) {
+                        call.respond(HttpStatusCode.Forbidden, "host not allowed")
+                        return@post
+                    }
+                    val bytes = try {
+                        readLimited(call.receiveStream(), MAX_FRAME_BYTES)
+                    } catch (e: Exception) {
+                        call.respond(HttpStatusCode.BadRequest, "bad frame")
+                        return@post
+                    }
+                    if (bytes == null) {
+                        call.respond(HttpStatusCode.PayloadTooLarge, "frame too large")
+                        return@post
+                    }
+                    if (bytes.isEmpty()) {
+                        call.respond(HttpStatusCode.BadRequest, "empty frame")
+                        return@post
+                    }
+                    player.pushLiveFrame(bytes)
+                    call.respond(HttpStatusCode.OK, "ok")
+                }
+                get("/api/v1/screen") {
+                    call.respond(
+                        ScreenStatus(
+                            active = player.isLiveScreen,
+                            hasFrame = player.liveFrame.value != null,
+                            frameBytes = player.liveFrame.value?.size ?: 0,
+                        )
+                    )
                 }
                 get("/api/v1/status") {
                     call.respondText("Taj-mat receiver running on port $port")
@@ -67,6 +116,20 @@ class HttpReceiver(
         engine = null
     }
 
+    private fun readLimited(stream: InputStream, maxBytes: Int): ByteArray? {
+        val out = ByteArrayOutputStream()
+        val buffer = ByteArray(8 * 1024)
+        var total = 0
+        while (true) {
+            val read = stream.read(buffer)
+            if (read < 0) break
+            total += read
+            if (total > maxBytes) return null
+            out.write(buffer, 0, read)
+        }
+        return out.toByteArray()
+    }
+
     private fun isAllowedHost(host: String): Boolean {
         // Accept localhost, the device IP, and any host when external access is enabled.
         if (allowExternal) return true
@@ -74,5 +137,16 @@ class HttpReceiver(
         val ip = IpDetector.getPhoneIp()
         return ip == null || host == ip
     }
+
+    companion object {
+        private const val MAX_FRAME_BYTES = 8 * 1024 * 1024
+    }
 }
+
+@Serializable
+data class ScreenStatus(
+    val active: Boolean,
+    val hasFrame: Boolean,
+    val frameBytes: Int,
+)
 

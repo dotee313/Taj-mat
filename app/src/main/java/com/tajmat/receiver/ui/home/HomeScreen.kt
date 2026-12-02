@@ -39,6 +39,9 @@ fun HomeScreen(nav: NavController, vm: HomeViewModel = hiltViewModel()) {
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = { nav.navigate(Route.Player.path) }) { Text("Player") }
+            OutlinedButton(onClick = { nav.navigate(Route.LiveScreen.path) }) { Text("Live Screen") }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = { nav.navigate(Route.SmartView.path) }) { Text("Smart View") }
             OutlinedButton(onClick = { nav.navigate(Route.Settings.path) }) { Text("Settings") }
         }

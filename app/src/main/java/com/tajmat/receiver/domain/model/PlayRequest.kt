@@ -11,7 +11,7 @@ data class PlayRequest(
     val stream_type: String = "net",
     val media_type: String = "video",
     val action: String = "play",
-    val uri: String,
+    val uri: String? = null,
     val time: Long = 0L,
 )
 

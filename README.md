@@ -4,9 +4,16 @@
 مع **توافق Samsung Smart View** (عبر MediaSession + HTTP receiver).
 
 مستفيد من تفكيك SuperCast 2.28.0 (`com.SuperCast`):
-- 프로توكول HTTP: `POST http://<ip>:8000/api/v1/play` (JSON: stream_type, media_type, action, uri, time).
+- بروتوكول HTTP: `POST http://<ip>:8000/api/v1/play` (JSON: stream_type, media_type, action, uri, time).
 - نموذج الجهاز DLNA (deviceName, deviceIP, port, version, sn, ccode).
 - اكتشاف IP الهاتف (واجهة wlan0، IPv4).
+
+## البث الحي / Live Screen
+- لتفعيل وضع استقبال الشاشة الحي: `POST /api/v1/play` مع `media_type: "screen"` أو بدون `uri`.
+- لإرسال إطار شاشة: `POST /api/v1/screen/frame` مع `Content-Type: image/jpeg` وbody صورة JPEG.
+- حالة الاستقبال: `GET /api/v1/screen`.
+- واجهة العرض داخل التطبيق: زر **Live Screen** في الشاشة الرئيسية.
+- هذا بث شاشة على مستوى التطبيق (App-level)، وليس Miracast sink نظامي.
 
 ## البناء
 1. افتح في Android Studio (أو Code mode).
