@@ -13,6 +13,7 @@ import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import kotlinx.serialization.json.Json
+import java.util.concurrent.TimeUnit
 
 /**
  * HTTP receiver mirroring SuperCast's embedded server:
@@ -27,7 +28,7 @@ class HttpReceiver(
     private val port: Int = 8000,
     private val allowExternal: Boolean = false,
 ) {
-    private var engine: EmbeddedServer<CIOApplicationEngine, CIOApplicationEngine.Configuration>? = null
+    private var engine: ApplicationEngine? = null
 
     fun start() {
         if (engine != null) return
@@ -62,7 +63,7 @@ class HttpReceiver(
     }
 
     fun stop() {
-        engine?.stop(1000, 2000)
+        engine?.stop(1000, 2000, TimeUnit.MILLISECONDS)
         engine = null
     }
 
